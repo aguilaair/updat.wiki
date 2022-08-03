@@ -1,5 +1,7 @@
 Here is an example workflow that can be used to for Updat, this comes from https://github.com/fluttertools/sidekick/blob/main/.github/workflows/release.yml:
 
+# GitHub Actions
+
 ```yaml
 on:
   release:
@@ -36,17 +38,17 @@ jobs:
       - name: Set new Flutter version
         run: cider version ${{ github.event.release.tag_name }}
 
-      - name: Set Sidekick.desktop version
+      - name: Set .desktop version
         uses: DamianReeves/write-file-action@v1.0
         with:
-          path: Sidekick.desktop
+          path: APPNAME.desktop
           contents: Version=${{ github.event.release.tag_name }}
           write-mode: append
 
-      - name: Set Sidekick.desktop version (snap version)
+      - name: Set .desktop version (snap version)
         uses: DamianReeves/write-file-action@v1.0
         with:
-          path: snap/gui/sidekick.desktop
+          path: snap/gui/APPNAME.desktop
           contents: Version=${{ github.event.release.tag_name }}
           write-mode: append
 
@@ -95,8 +97,8 @@ jobs:
           # GitHub token.
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           # Local file to upload.
-          file: Sidekick-latest-x86_64.AppImage
-          asset_name: sidekick-linux-${{ github.event.release.tag_name }}.AppImage
+          file: APPNAME-latest-x86_64.AppImage
+          asset_name: appname-linux-${{ github.event.release.tag_name }}.AppImage
           # Tag to use as a release.
           tag: ${{ github.ref }}
 
@@ -164,8 +166,8 @@ jobs:
           # GitHub token.
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           # Local file to upload.
-          file: build/macos/Build/Products/Release/Sidekick.dmg
-          asset_name: sidekick-macos-${{ github.event.release.tag_name }}.dmg
+          file: build/macos/Build/Products/Release/APPNAME.dmg
+          asset_name: appname-macos-${{ github.event.release.tag_name }}.dmg
           # Tag to use as a release.
           tag: ${{ github.ref }}
 
@@ -209,16 +211,14 @@ jobs:
           path: pubspec.yaml
           contents: |
             msix_config:
-              display_name: Sidekick
-              publisher_display_name: Eduardo M.
-              identity_name: 44484EduardoM.SidekickFlutter
-              publisher: CN=1E781C91-227E-4505-B5B8-7E5EFE39D3A6
+              display_name: APPNAME
+              publisher_display_name: PUB
+              identity_name: PUB
+              publisher: PUB
               msix_version: ${{steps.msixver.outputs.value }}.0
               logo_path: assets\promo-windows\icon.png
               architecture: x64
               capabilities: "internetClient,removableStorage"
-              certificate_path: windows\SIDEKICK-CERT.pfx
-              certificate_password: ${{ secrets.WIN_CERT_PASS }}
               store: false
           write-mode: append
 
@@ -248,8 +248,160 @@ jobs:
         uses: svenstaro/upload-release-action@2.2.1
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: build/windows/Runner/release/sidekick.msix
-          asset_name: sidekick-windows-${{ github.event.release.tag_name }}.msix
+          file: build/windows/Runner/release/appname.msix
+          asset_name: appname-windows-${{ github.event.release.tag_name }}.msix
           tag: ${{ github.ref }}
 
+```
+
+# Linux
+
+## AppImageBuilder.yml
+
+```yaml
+version: 1
+script:
+  - rm -rf ./AppDir || true
+  - cp -r ./build/linux/x64/release/bundle ./AppDir
+  - mkdir -p ./AppDir/usr/share/icons/hicolor/64x64/apps/
+  - cp ./snap/gui/APPNAME.png ./AppDir/usr/share/icons/hicolor/64x64/apps/
+AppDir:
+  path: ./AppDir
+  app_info:
+    id: app.fvm.appname
+    name: appname
+    icon: appname
+    version: latest
+    exec: appname
+    exec_args: $@
+  apt:
+    arch: amd64
+    allow_unauthenticated: true
+    sources:
+      - sourceline: deb http://archive.ubuntu.com/ubuntu/ bionic main restricted universe multiverse
+      - sourceline: deb http://archive.ubuntu.com/ubuntu/ bionic-updates main restricted universe multiverse
+      - sourceline: deb http://archive.ubuntu.com/ubuntu/ bionic-backports main restricted universe multiverse
+      - sourceline: deb http://security.ubuntu.com/ubuntu bionic-security main restricted universe multiverse
+    include:
+      - libgtk-3-0
+    exclude:
+      - humanity-icon-theme
+      - hicolor-icon-theme
+      - adwaita-icon-theme
+      - ubuntu-mono
+  files:
+    exclude:
+      - usr/share/man
+      - usr/share/doc/*/README.*
+      - usr/share/doc/*/changelog.*
+      - usr/share/doc/*/NEWS.*
+      - usr/share/doc/*/TODO.*
+  test:
+    fedora:
+      image: appimagecrafters/tests-env:fedora-30
+      command: ./AppRun
+      use_host_x: true
+    debian:
+      image: appimagecrafters/tests-env:debian-stable
+      command: ./AppRun
+      use_host_x: true
+    arch:
+      image: appimagecrafters/tests-env:archlinux-latest
+      command: ./AppRun
+      use_host_x: true
+    centos:
+      image: appimagecrafters/tests-env:centos-7
+      command: ./AppRun
+      use_host_x: true
+    ubuntu:
+      image: appimagecrafters/tests-env:ubuntu-bionic
+      command: ./AppRun
+      use_host_x: true
+AppImage:
+  arch: x86_64
+  update-information: guess
+  sign-key: None
+```
+
+## App.desktop
+
+```
+[Desktop Entry]
+# This is a development .desktop file, no version is specified.
+Terminal=false
+Type=Application
+Name=APPNAME
+StartupWMClass=appname
+Comment=COMMENTHERE
+Exec=APPNAME%F
+Icon=snap/gui/image.png
+Categories=Utility;
+```
+
+## snap/snapcraft.yaml
+
+ ```
+# This is a development snapcraft file, no version is specified. Uncomment the line below to build a snap.
+#version: "0.1.0"
+name: appname
+summary: summary
+description: |
+  DESCRIPTION
+
+confinement: strict
+base: core18
+grade: stable
+icon: snap/gui/image.png
+
+apps:
+  appname:
+    command: desktop-launch APPNAME
+    extensions: [flutter-beta]
+    plugs:
+      - network
+      - desktop
+      - home
+
+parts:
+  appname:
+    plugin: flutter
+    flutter-target: lib/main.dart
+
+```
+
+## snap/gui/Appname.desktop
+
+```
+[Desktop Entry]
+# This is a development .desktop file, no version is specified.
+Terminal=false
+Type=Application
+Name=APPNAME
+Comment=DESCRIPTION
+Exec=appname %f
+Icon=${SNAP}/meta/gui/image.png
+Categories=Utility;
+```
+
+# MacOS
+
+## scripts/create_mac_dmg.sh
+
+```sh
+#!/bin/shell
+test -f appname.dmg && rm appname.dmg
+create-dmg \
+  --volname "APPNAME Installer" \
+  --volicon "./assets/appname_installer.icns" \
+  --background "./assets/dmg_background.png" \
+  --window-pos 200 120 \
+  --window-size 800 530 \
+  --icon-size 130 \
+  --text-size 14 \
+  --icon "APPNAME.app" 260 250 \
+  --hide-extension "APPNAME.app" \
+  --app-drop-link 540 250 \
+  --hdiutil-quiet \
+  "build/macos/Build/Products/Release/APPNAME.dmg" \
+  "build/macos/Build/Products/Release/APPNAME.app"
 ```
