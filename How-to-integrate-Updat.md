@@ -30,7 +30,7 @@ getBinaryUrl: (version) async {
 
    // Make sure that this link includes the platform extension with which to save your binary.
    // If you use https://exapmle.com/latest/macos for instance then you need to create your own file using `getDownloadFileLocation`
-   return "https://github.com/aguilaair/updat/releases/download/$version/updat-${Platform.operatingSystem}-$version.$platformExt"
+   return "https://github.com/aguilaair/updat/releases/download/$version/updat-${Platform.operatingSystem}-$version.$platformExt";
 },
 appName: "Updat Example", // This is used to name the downloaded files.
 getChangelog: (_, __) async {
